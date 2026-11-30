@@ -79,9 +79,29 @@ class PreparedCampaignTest(unittest.TestCase):
                       'outputScratchFileName': str(root / 'romanUNIT.hdf5')}
             for change in ET.parse(overlay).getroot():
                 self.assertEqual(change.get('type'), 'replaceOrAppend')
-                values[change.get('path')] = change.get('value')
+                values[change.get('path')] = change.find(change.get('path')).get('value')
             self.assertEqual(values['outputFileName'], values['outputScratchFileName'])
             self.assertEqual(values['outputFileName'], str(root / 'romanUNIT.hdf5'))
+
+    def test_dry_run_rejects_missing_accretion_switches(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            output = root / 'romanUNIT.hdf5'
+            params = root / 'params.xml'
+            tree = ET.Element('parameters')
+            for name in ('outputFileName', 'outputScratchFileName'):
+                ET.SubElement(tree, name, value=str(output))
+            ET.SubElement(tree, 'accretionHalo', value='naozBarkana2007')
+            ET.ElementTree(tree).write(params)
+            with self.assertRaisesRegex(ValueError, 'accretionNegativeAllowed'):
+                runner._validate_dry_run_parameters(params, output, peak_growth_only=True)
+            accretion = tree.find('accretionHalo')
+            ET.SubElement(accretion, 'accretionNegativeAllowed', value='false')
+            ET.SubElement(accretion, 'accretionNewGrowthOnly', value='true')
+            multi = ET.SubElement(tree, 'nodeOperator', value='multi')
+            ET.SubElement(multi, 'nodeOperator', value='massProgenitorMaximum')
+            ET.ElementTree(tree).write(params)
+            runner._validate_dry_run_parameters(params, output, peak_growth_only=True)
 
     def test_host_extension_changes_only_lower_limit(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -23,7 +23,8 @@ def write_files(path, files, *, peak_growth_only=False):
                   path="mergerTreeOperator[@value='scaleWeight']/scaleFactor", value='1000.0')
     if peak_growth_only:
         for name, value in [('accretionNegativeAllowed', 'false'), ('accretionNewGrowthOnly', 'true')]:
-            ET.SubElement(root, 'change', type='replaceOrAppend', path=f'accretionHalo/{name}', value=value)
+            change = ET.SubElement(root, 'change', type='replaceOrAppend', path=f'accretionHalo/{name}')
+            ET.SubElement(change, name, value=value)
         change = ET.SubElement(root, 'change', type='append', path="nodeOperator[@value='multi']")
         ET.SubElement(change, 'nodeOperator', value='massProgenitorMaximum')
     ET.indent(root)

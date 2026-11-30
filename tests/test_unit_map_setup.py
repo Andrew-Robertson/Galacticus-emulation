@@ -33,7 +33,7 @@ class UnitSetupTest(unittest.TestCase):
             write_files(path, [Path('/trees/d1.hdf5')], peak_growth_only=True)
             root = ET.parse(path).getroot()
             for name, value in [('accretionNegativeAllowed', 'false'), ('accretionNewGrowthOnly', 'true')]:
-                self.assertEqual(root.find(f"change[@path='accretionHalo/{name}']").get('value'), value)
+                self.assertEqual(root.find(f"change[@path='accretionHalo/{name}']/{name}").get('value'), value)
             operators = root.findall('change/nodeOperator')
             self.assertEqual([e.get('value') for e in operators], ['massProgenitorMaximum'])
             self.assertNotIn('allowNegativeCGMMass', path.read_text())

@@ -87,7 +87,9 @@
 <change type="update" path="componentPosition" value="cartesian"/>
 <change type="update" path="componentSatellite" value="preset"/>
 <change type="update" path="hotHaloRamPressureForce" value="orbitalPosition"/>
-<change type="replaceOrAppend" path="mergerTreeEvolver/allTreesExistAtFinalTime" value="false"/>
+<change type="replaceOrAppend" path="mergerTreeEvolver/allTreesExistAtFinalTime">
+  <allTreesExistAtFinalTime value="false"/>
+</change>
 <change type="update" path="mergerTreeEvolveTimestep/mergerTreeEvolveTimestep[@value='satellite']/timeOffsetMaximumAbsolute" value="0.0"/>
 <change type="update" path="mergerTreeEvolveTimestep/mergerTreeEvolveTimestep[@value='satellite']/timeOffsetMaximumRelative" value="0.0"/>
 <change type="update" path="outputFileName" value="romanUNIT.hdf5"/>

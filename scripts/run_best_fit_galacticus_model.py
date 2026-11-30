@@ -85,6 +85,22 @@ def _copy_model_changes(source: Path, destination_dir: Path, filename: str) -> P
     return destination
 
 
+def _validate_dry_run_parameters(path, output_path, *, peak_growth_only=False):
+    root = ET.parse(path).getroot()
+    for name in ('outputFileName', 'outputScratchFileName'):
+        element = root.find(name)
+        if element is None or element.get('value') != str(output_path.resolve()):
+            raise ValueError(f'Dry-run parameter mismatch: {name}')
+    if peak_growth_only:
+        for name, expected in [('accretionNegativeAllowed', 'false'), ('accretionNewGrowthOnly', 'true')]:
+            elements = root.findall(f'accretionHalo/{name}')
+            if len(elements) != 1 or elements[0].get('value', '').lower() != expected:
+                raise ValueError(f'Dry-run parameter mismatch: {name} must be {expected}')
+        operators = root.findall("nodeOperator[@value='multi']/nodeOperator[@value='massProgenitorMaximum']")
+        if len(operators) != 1:
+            raise ValueError('Dry-run must contain exactly one massProgenitorMaximum operator')
+
+
 def _write_output_change(path: Path, output_filename: str) -> Path:
     root = ET.Element("changes")
     # Galacticus compares these names as strings before renaming. An absolute
@@ -92,7 +108,8 @@ def _write_output_change(path: Path, output_filename: str) -> Path:
     # overwrite-rename helper to delete the source. Set both in the LAST overlay.
     final_path = str((path.parent / output_filename).resolve())
     for parameter in ("outputFileName", "outputScratchFileName"):
-        ET.SubElement(root, "change", type="replaceOrAppend", path=parameter, value=final_path)
+        change = ET.SubElement(root, "change", type="replaceOrAppend", path=parameter)
+        ET.SubElement(change, parameter, value=final_path)
     tree = ET.ElementTree(root)
     ET.indent(tree, space="  ")
     tree.write(path, encoding="UTF-8", xml_declaration=True)
@@ -330,6 +347,13 @@ def main() -> None:
     (output_dir / "run_provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
     if args.dry_run_first:
         _run(galacticus_command + ["--dry-run"], cwd=output_dir, environment=environment)
+        peak_growth_only = any(
+            change.get('path') == 'accretionHalo/accretionNewGrowthOnly'
+            for source in args.changes_file
+            for change in ET.parse(source).getroot().findall('change'))
+        _validate_dry_run_parameters(output_dir / args.processed_parameters,
+                                     output_dir / args.galacticus_output,
+                                     peak_growth_only=peak_growth_only)
     _run(galacticus_command, cwd=output_dir, environment=environment)
     import h5py
     with h5py.File(output_dir / args.galacticus_output, "r") as output:
