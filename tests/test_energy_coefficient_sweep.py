@@ -71,7 +71,7 @@ def test_prepare_run_and_guards(staged, tmp_path, monkeypatch):
     assert (root/'provenance/fsps_build_provenance.json').read_bytes() == (tools_dir/'fsps_build_provenance.json').read_bytes()
     tasks = json.loads((root/'tasks.json').read_text())
     assert len(tasks) == 12
-    assert all((root/'validation'/t['evaluation_id']/'SUCCESS').exists() for t in tasks)
+    assert all((root/'validation'/t['level']/t['evaluation_id']/'SUCCESS').exists() for t in tasks)
     assert len(p.read_rows(root/'tighter/samples.csv')) == 0
     sweep.execute(root, 0)
     folder = root/'practical/evaluations'/tasks[0]['evaluation_id']

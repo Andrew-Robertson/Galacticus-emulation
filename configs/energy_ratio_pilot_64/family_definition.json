@@ -1,0 +1,429 @@
+{
+  "schema_version": 1,
+  "experiment": "bar_energy_ratio_pilot",
+  "ndim": 22,
+  "n_eval": 64,
+  "sobol_seed": 42,
+  "design_sha256": "cd785c6ca41f537aca79b54b1a30da15a4efc6293d863d531cf32387009f8da1",
+  "generation_versions": {
+    "numpy": "1.26.4",
+    "scipy": "1.13.1"
+  },
+  "inherited_definition_sha256": "9f9af2871d12434f5795bfa40079fd33b86abf8f1a5d4ddec7c0f68644196f89",
+  "free_parameters": [
+    {
+      "short_name": "diskVelocityCharacteristic",
+      "path": "nodeOperator/nodeOperator[@value='stellarFeedbackDisks']/stellarFeedbackOutflows/stellarFeedbackOutflows/velocityCharacteristic",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 25.0,
+          "upper": 300.0,
+          "x0": 150.0,
+          "sigma": 0.5
+        }
+      }
+    },
+    {
+      "short_name": "diskExponent",
+      "path": "nodeOperator/nodeOperator[@value='stellarFeedbackDisks']/stellarFeedbackOutflows/stellarFeedbackOutflows/exponent",
+      "prior": {
+        "class": "UniformPrior",
+        "parameters": {
+          "lower": 0.0,
+          "upper": 4.0
+        }
+      }
+    },
+    {
+      "short_name": "coolingMultiplier",
+      "path": "coolingRate/multiplier",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 0.05,
+          "upper": 1.2,
+          "x0": 0.5,
+          "sigma": 1.0
+        }
+      }
+    },
+    {
+      "short_name": "BHefficiencyRadioMode",
+      "path": "blackHoleCGMHeating/efficiencyRadioMode",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 0.03,
+          "upper": 1.0,
+          "x0": 0.3,
+          "sigma": 0.5
+        }
+      }
+    },
+    {
+      "short_name": "spheroidSFREfficiency",
+      "path": "starFormationRateSpheroids/starFormationTimescale/efficiency",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 0.0001,
+          "upper": 1.0,
+          "x0": 0.01,
+          "sigma": 4.0
+        }
+      }
+    },
+    {
+      "short_name": "diskSFRFrequencyNorm",
+      "path": "starFormationRateSurfaceDensityDisks/starFormationFrequencyNormalization",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 1e-10,
+          "upper": 1e-08,
+          "x0": 1e-09,
+          "sigma": 2.0
+        }
+      }
+    },
+    {
+      "short_name": "blackHoleSeedMass",
+      "path": "nodeOperator/nodeOperator[@value='blackHolesSeed']/blackHoleSeeds/mass",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 100.0,
+          "upper": 100000.0,
+          "x0": 3000.0,
+          "sigma": 4.0
+        }
+      }
+    },
+    {
+      "short_name": "spheroidVelocityCharacteristic",
+      "path": "nodeOperator/nodeOperator[@value='stellarFeedbackSpheroids']/stellarFeedbackOutflows/stellarFeedbackOutflows/velocityCharacteristic",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 10.0,
+          "upper": 150.0,
+          "x0": 50.0,
+          "sigma": 1.0
+        }
+      }
+    },
+    {
+      "short_name": "henriquesGamma",
+      "path": "hotHaloOutflowReincorporation/gamma",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 1.0,
+          "upper": 25.0,
+          "x0": 5.0,
+          "sigma": 0.5
+        }
+      }
+    },
+    {
+      "short_name": "henriquesDelta1",
+      "path": "hotHaloOutflowReincorporation/delta1",
+      "prior": {
+        "class": "UniformPrior",
+        "parameters": {
+          "lower": -2.0,
+          "upper": 4.0
+        }
+      }
+    },
+    {
+      "short_name": "henriquesDelta2",
+      "path": "hotHaloOutflowReincorporation/delta2",
+      "prior": {
+        "class": "UniformPrior",
+        "parameters": {
+          "lower": -1.0,
+          "upper": 5.0
+        }
+      }
+    },
+    {
+      "short_name": "massRatioMajorMerger",
+      "path": "mergerMassMovements/massRatioMajorMerger",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 0.1,
+          "upper": 0.5,
+          "x0": 0.25,
+          "sigma": 0.5
+        }
+      }
+    },
+    {
+      "short_name": "energyOrbital",
+      "path": "mergerRemnantSize/energyOrbital",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 0.25,
+          "upper": 4.0,
+          "x0": 1.0,
+          "sigma": 0.5
+        }
+      }
+    },
+    {
+      "short_name": "bondiEnhancementSpheroid",
+      "path": "blackHoleAccretionRate/bondiHoyleAccretionEnhancementSpheroid",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 0.05,
+          "upper": 100.0,
+          "x0": 5.0,
+          "sigma": 2.0
+        }
+      }
+    },
+    {
+      "short_name": "bondiEnhancementHotHalo",
+      "path": "blackHoleAccretionRate/bondiHoyleAccretionEnhancementHotHalo",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 0.05,
+          "upper": 100.0,
+          "x0": 6.0,
+          "sigma": 2.0
+        }
+      }
+    },
+    {
+      "short_name": "coreRadiusOverVirialRadius",
+      "path": "hotHaloMassDistributionCoreRadius/coreRadiusOverVirialRadius",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 0.03,
+          "upper": 1.0,
+          "x0": 0.3,
+          "sigma": 1.0
+        }
+      }
+    },
+    {
+      "short_name": "barFractionAngularMomentumRetainedDisk",
+      "path": "nodeOperator/nodeOperator[@value='barInstability']/galacticDynamicsBarInstability/fractionAngularMomentumRetainedDisk",
+      "prior": {
+        "class": "ReflectedPrior",
+        "parameters": {
+          "constant": 1.0,
+          "base": {
+            "class": "TruncatedLogNormalPrior",
+            "parameters": {
+              "lower": 0.05,
+              "upper": 0.95,
+              "x0": 0.2,
+              "sigma": 0.5
+            }
+          }
+        }
+      }
+    },
+    {
+      "short_name": "BHefficiencyWind",
+      "path": "blackHoleWind/efficiencyWind",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 0.00024,
+          "upper": 0.024,
+          "x0": 0.0024,
+          "sigma": 1.0
+        }
+      }
+    },
+    {
+      "short_name": "thinDiskMaximum",
+      "path": "accretionDisks/accretionRateThinDiskMaximum",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 0.03,
+          "upper": 30.0,
+          "x0": 3.0,
+          "sigma": 2.0
+        }
+      }
+    },
+    {
+      "short_name": "stellarPopulationMetalYield",
+      "path": "stellarPopulation/metalYield",
+      "prior": {
+        "class": "TruncatedLogNormalPrior",
+        "parameters": {
+          "lower": 0.01,
+          "upper": 0.04,
+          "x0": 0.02,
+          "sigma": 0.5
+        }
+      }
+    },
+    {
+      "short_name": "barSpheroidBindingEnergyRatio",
+      "paper_symbol": "f_{E,\\mathrm{sph}}^{\\mathrm{bar}",
+      "description": "Relative spheroid self-binding coefficient in bar instabilities",
+      "path": "nodeOperator/nodeOperator[@value='barInstability']/barInstabilitySpheroidAngularMomentum/formFactorSpheroid",
+      "xml_multiplier": 0.5,
+      "prior": {
+        "parameters": {
+          "lower": 0.5,
+          "upper": 2.0
+        },
+        "class": "LogUniformPrior"
+      }
+    },
+    {
+      "short_name": "barInteractionBindingEnergyRatio",
+      "paper_symbol": "f_{E,\\mathrm{int}}^{\\mathrm{bar}",
+      "description": "Relative disk\u2013spheroid interaction coefficient in bar instabilities",
+      "path": "nodeOperator/nodeOperator[@value='barInstability']/barInstabilitySpheroidAngularMomentum/formFactorInteraction",
+      "xml_multiplier": 0.5,
+      "prior": {
+        "parameters": {
+          "lower": 1.0,
+          "upper": 4.0
+        },
+        "class": "LogUniformPrior"
+      }
+    }
+  ],
+  "tighter_indices": [
+    0,
+    1,
+    44,
+    47,
+    53,
+    62,
+    58,
+    25,
+    6,
+    36,
+    11,
+    23,
+    18,
+    4,
+    59,
+    31
+  ],
+  "tighter_selection": "Greedy maximin Euclidean distance in 22-dimensional prior quantiles, starting at index 0",
+  "seed_policy": {
+    "master_seed": 20261130,
+    "method": "SeedSequence.spawn(64), PCG64 per evaluation; separated integer base seeds",
+    "minimum_separation": 100000,
+    "rejection_attempts": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "tree_seeds": "incremental",
+    "thread_offset": false,
+    "mpi_offset": false,
+    "matched_repeats": "Preserve evaluation seed at both accuracy levels"
+  },
+  "fixed": {
+    "formFactorDisk": 0.5,
+    "fractionAngularMomentumRetainedSpheroid": 1.0,
+    "transition": [
+      0.003,
+      0.01
+    ],
+    "angularMomentumSpecificGrowthFromAccretionRate": false,
+    "pressureCharacteristic": 35000.0,
+    "pressureExponent": 0.92,
+    "trees_per_decade": 500,
+    "countIterationsMaximum": 1000,
+    "contraction_tolerance": 1e-10,
+    "ode_tolerance": 0.0001
+  },
+  "settings": {
+    "practical": {
+      "fd": 0.00031622776601683794,
+      "equilibrium": 1e-07
+    },
+    "tighter": {
+      "fd": 0.0001,
+      "equilibrium": 1e-08
+    }
+  },
+  "galacticus_revision": "f6648df263bf65b582f44c29683b72ab3ad27db6",
+  "notes": [
+    "New joint Sobol design; not matched to the earlier 21-parameter pilot.",
+    "Merger orbital-energy prior stays independent of the bar-energy ratios.",
+    "The interaction-ratio prior extends the tested grid from [2,4] to [1,4].",
+    "No production 1024-model design or extra seed replicates are generated."
+  ]
+}

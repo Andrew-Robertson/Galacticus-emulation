@@ -81,8 +81,10 @@ def stage_mask(data, out):
     return dict(source=source, snapshot=str(dest), sha256=p.sha(dest), bytes=dest.stat().st_size)
 
 
-def prepare(args):
-    definition, rows = p.design()
+def prepare(args, campaign=None):
+    # A joint prior pilot can reuse the tested migration, staging and execution
+    # machinery while supplying its own frozen design and XML checks.
+    definition, rows = p.design() if campaign is None else campaign.design(args.design)
     source = args.source.resolve()
     exe = args.executable.resolve()
     out = args.root.absolute()
@@ -93,6 +95,7 @@ def prepare(args):
     subprocess.run(['git', '-C', str(source), 'merge-base', '--is-ancestor', MIGRATION_BASE, REVISION], check=True)
     if not exe.is_file() or not os.access(exe, os.X_OK):
         raise ValueError(f'Build is missing: {exe}')
+    seed_audit = campaign.audit_seed_source(source) if campaign else None
     base_path = p.REPO/'inputs/energy_coefficients/historical_base.xml'
     if p.sha(base_path) != BASE_SHA:
         raise ValueError('Historical base checksum differs')
@@ -110,8 +113,14 @@ def prepare(args):
     fsps_provenance = Path(environment['GALACTICUS_TOOLS_PATH'])/'fsps_build_provenance.json'
     if fsps_provenance.is_file():
         shutil.copy2(fsps_provenance, out/'provenance/fsps_build_provenance.json')
-    for name in ('family_definition.json', 'design_1024.csv'):
-        shutil.copy2(p.FAMILY/name, out/'provenance'/name)
+    if campaign:
+        shutil.copytree(args.design, out/'provenance/design')
+        p.dump(out/'provenance/family_definition.json', definition)
+        p.dump(out/'provenance/seed_source_audit.json', seed_audit)
+        shutil.copy2(p.REPO/'scripts/energy_ratio_pilot.py', out/'energy_ratio_pilot.py')
+    else:
+        for name in ('family_definition.json', 'design_1024.csv'):
+            shutil.copy2(p.FAMILY/name, out/'provenance'/name)
     shutil.copy2(base_path, out/'provenance/historical_base.xml')
     for name in ('energy_coefficient_sweep.py', 'prepare_energy_precision_pilot.py',
                  'analyze_energy_precision_pilot.py', 'analyze_campaign_compact_tail.py'):
@@ -147,26 +156,30 @@ def prepare(args):
     frozen_exe = out/'executable/Galacticus.exe'
     shutil.copy2(exe, frozen_exe)
     mask = stage_mask(data, out)
-    tasks = cases(definition, rows)
+    tasks = cases(definition, rows) if campaign is None else campaign.cases(definition, rows)
     for task in tasks:
-        folder = out/'practical/evaluations'/task['evaluation_id']
+        folder = out/task['level']/'evaluations'/task['evaluation_id']
         folder.mkdir(parents=True)
-        root = p.model(base, task['row'], definition['free_parameters'], 'practical', folder, 1000)
-        p.child(p.one(root, p.ENERGY), 'formFactorInteraction', .5*task['beta'])
-        task['random_seeds'] = seeds
-        verify(root, task, definition)
+        if campaign:
+            root = campaign.model(base, task, definition, folder)
+        else:
+            root = p.model(base, task['row'], definition['free_parameters'], 'practical', folder, 1000)
+            p.child(p.one(root, p.ENERGY), 'formFactorInteraction', .5*task['beta'])
+            task['random_seeds'] = seeds
+            verify(root, task, definition)
         p.xml(root, folder/'params.xml')
         task['input_sha256'] = p.sha(folder/'params.xml')
         p.dump(folder/'galacticus_input_values.json', task['row'])
-    p.write_rows(out/'practical/samples.csv', [t['row'] for t in tasks])
-    # The existing reducer accepts an empty tighter level; this is a physics
-    # experiment, not a numerical-precision comparison.
-    (out/'tighter/samples.csv').write_text((out/'practical/samples.csv').read_text().splitlines()[0]+'\n')
     for level in ('practical', 'tighter'):
-        p.dump(out/level/'campaign_design.json', dict(experiment='bar_energy_coefficients',
-               n_eval=len(tasks) if level == 'practical' else 0, coefficient_grid=dict(alpha=[.5, 1., 2.], beta=[2., 4.]),
-               physical_points=[0, 1], seed_policy='preserved historical seeds; matched coefficient comparisons',
-               free_parameters=definition['free_parameters']))
+        selected = [t['row'] for t in tasks if t['level'] == level]
+        if selected:
+            p.write_rows(out/level/'samples.csv', selected)
+        else:
+            (out/level/'samples.csv').write_text((out/'practical/samples.csv').read_text().splitlines()[0]+'\n')
+        info = dict(experiment='bar_energy_coefficients', coefficient_grid=dict(alpha=[.5, 1., 2.], beta=[2., 4.]),
+                    physical_points=[0, 1], seed_policy='preserved historical seeds; matched coefficient comparisons') if not campaign else dict(definition)
+        info.update(n_eval=len(selected), level=level, free_parameters=definition['free_parameters'])
+        p.dump(out/level/'campaign_design.json', info)
     p.dump(out/'tasks.json', tasks)
     try:
         dataset_revision = p.git(data, 'rev-parse', 'HEAD')
@@ -181,12 +194,16 @@ def prepare(args):
                 trees_per_decade=500, experiment='bar_energy_coefficients',
                 base_sha256=BASE_SHA, source_executable=str(exe))
     p.dump(out/'manifest.json', meta)
+    if campaign:
+        meta.update(experiment='bar_energy_ratio_pilot', design_sha256=definition['design_sha256'],
+                    settings=p.SETTINGS, seed_policy=definition['seed_policy'])
+        p.dump(out/'manifest.json', meta)
     # Exercise every distinct XML before releasing the simulations. Each dry
     # run has its own directory, and uses the same frozen binary as evolution.
     for task in tasks:
         execute(out, task['task_index'], dry=True)
     (out/'PREPARED').touch()
-    print('Prepared and validated 12 cases:', out, flush=True)
+    print(f'Prepared and validated {len(tasks)} cases:', out, flush=True)
 
 
 def execute(root, index, dry=False):
@@ -199,10 +216,10 @@ def execute(root, index, dry=False):
     if not 0 <= index < len(tasks):
         raise ValueError('Invalid task index')
     task = tasks[index]
-    original = root/'practical/evaluations'/task['evaluation_id']
+    original = root/task['level']/'evaluations'/task['evaluation_id']
     if p.sha(original/'params.xml') != task['input_sha256']:
         raise ValueError('Input XML changed')
-    folder = root/'validation'/task['evaluation_id'] if dry else original
+    folder = root/'validation'/task['level']/task['evaluation_id'] if dry else original
     folder.mkdir(parents=True, exist_ok=True)
     if not dry and not (root/'PREPARED').exists():
         raise ValueError('Preparation did not finish')
@@ -226,7 +243,11 @@ def execute(root, index, dry=False):
             command.append('--dry-run')
         with (folder/'galacticus.out').open('w') as stdout, (folder/'galacticus.err').open('w') as stderr:
             subprocess.run(command, cwd=folder, env=env, stdout=stdout, stderr=stderr, check=True)
-        verify(ET.parse(folder/'params_used.xml').getroot(), task, definition)
+        if meta.get('experiment') == 'bar_energy_ratio_pilot':
+            import energy_ratio_pilot
+            energy_ratio_pilot.verify(ET.parse(folder/'params_used.xml').getroot(), task, definition)
+        else:
+            verify(ET.parse(folder/'params_used.xml').getroot(), task, definition)
         if not dry:
             p.completion(folder/'galacticus.hdf5', meta['source_revision'])
         (folder/'SUCCESS').touch()
