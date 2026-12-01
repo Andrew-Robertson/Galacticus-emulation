@@ -39,6 +39,16 @@ class UnitSetupTest(unittest.TestCase):
             self.assertNotIn('allowNegativeCGMMass', path.read_text())
             self.assertNotIn('seed', path.read_text())
 
+    def test_original_accretion_explicit_without_peak_operator(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'changes.xml'
+            write_files(path, [Path('/trees/d1.hdf5')], original_accretion=True)
+            root = ET.parse(path).getroot()
+            for name, value in [('accretionNegativeAllowed', 'true'), ('accretionNewGrowthOnly', 'false')]:
+                self.assertEqual(root.find(f"change[@path='accretionHalo/{name}']/{name}").get('value'), value)
+            self.assertEqual(root.findall('change/nodeOperator'), [])
+            self.assertNotIn('allowNegativeCGMMass', path.read_text())
+
     def test_conversion_compatibility_and_physics(self):
         root = ET.parse(ROOT / 'configs/unit/paper_EPStoUNIT.xml').getroot()
         self.assertEqual(root.find("change[@path='hotHaloRamPressureForce']").get('value'), 'orbitalPosition')

@@ -349,11 +349,22 @@ def main() -> None:
         _run(galacticus_command + ["--dry-run"], cwd=output_dir, environment=environment)
         peak_growth_only = any(
             change.get('path') == 'accretionHalo/accretionNewGrowthOnly'
+            and change.find('accretionNewGrowthOnly') is not None
+            and change.find('accretionNewGrowthOnly').get('value') == 'true'
             for source in args.changes_file
             for change in ET.parse(source).getroot().findall('change'))
         _validate_dry_run_parameters(output_dir / args.processed_parameters,
                                      output_dir / args.galacticus_output,
                                      peak_growth_only=peak_growth_only)
+        processed = ET.parse(output_dir / args.processed_parameters).getroot()
+        for source in args.changes_file:
+            for change in ET.parse(source).getroot().findall('change'):
+                path = change.get('path', '')
+                if path in ('accretionHalo/accretionNegativeAllowed', 'accretionHalo/accretionNewGrowthOnly'):
+                    expected = change.find(path.split('/')[-1])
+                    actual = processed.findall(path)
+                    if expected is None or len(actual) != 1 or actual[0].get('value') != expected.get('value'):
+                        raise ValueError(f'Dry-run accretion policy mismatch: {path}')
     _run(galacticus_command, cwd=output_dir, environment=environment)
     import h5py
     with h5py.File(output_dir / args.galacticus_output, "r") as output:

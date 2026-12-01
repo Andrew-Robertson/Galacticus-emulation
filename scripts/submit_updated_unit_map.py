@@ -15,16 +15,17 @@ REPO = Path(__file__).resolve().parents[1]
 EXPECTED_EXE = 'ece5f40e1d3a203a2566bd92b4974a0b58b3eacd67c403338643b87bf09674c3'
 
 
-def write_files(path, files, *, peak_growth_only=False):
+def write_files(path, files, *, peak_growth_only=False, original_accretion=False):
     root = ET.Element('changes')
     ET.SubElement(root, 'change', type='update', path='mergerTreeConstructor/fileNames',
                   value='\n'.join(str(p) for p in files))
     ET.SubElement(root, 'change', type='update',
                   path="mergerTreeOperator[@value='scaleWeight']/scaleFactor", value='1000.0')
-    if peak_growth_only:
-        for name, value in [('accretionNegativeAllowed', 'false'), ('accretionNewGrowthOnly', 'true')]:
+    if peak_growth_only or original_accretion:
+        for name, value in [('accretionNegativeAllowed', 'false' if peak_growth_only else 'true'), ('accretionNewGrowthOnly', 'true' if peak_growth_only else 'false')]:
             change = ET.SubElement(root, 'change', type='replaceOrAppend', path=f'accretionHalo/{name}')
             ET.SubElement(change, name, value=value)
+    if peak_growth_only:
         change = ET.SubElement(root, 'change', type='append', path="nodeOperator[@value='multi']")
         ET.SubElement(change, 'nodeOperator', value='massProgenitorMaximum')
     ET.indent(root)
@@ -39,21 +40,30 @@ def main():
     parser.add_argument('--output-dir', type=Path, help='Separate destination for a retry; must not exist.')
     parser.add_argument('--batches', type=int, choices=range(1,11), default=10, help='Number of ten-file batches, starting at d1.')
     parser.add_argument('--peak-growth-only', action='store_true', help='Disable negative accretion; allow accretion only beyond the historical peak, with tracking operator.')
+    parser.add_argument('--original-accretion', action='store_true', help='Explicitly enable negative accretion and disable peak-growth restriction.')
+    parser.add_argument('--executable', type=Path)
+    parser.add_argument('--executable-sha256', help='Required checksum for an alternate executable.')
     parser.add_argument('--submit', action='store_true')
     args = parser.parse_args()
+    if args.peak_growth_only and args.original_accretion:
+        parser.error('Choose only one accretion policy.')
+    if bool(args.executable) != bool(args.executable_sha256):
+        parser.error('--executable and --executable-sha256 must be supplied together.')
     campaign = args.campaign_root.resolve()
     view = campaign / 'preliminary_mixed_1020_20261118T211707Z'
     mcmc = view / 'gp_mcmc_preliminary' / RUN
     output = (args.output_dir.resolve() if args.output_dir else mcmc / 'bestFitModels_UNIT10_array')
     exe = campaign / 'diagnostics/eval0043_pr1785_20261113T234018Z/source/Galacticus.exe'
+    exe = args.executable.resolve() if args.executable else exe
+    expected_sha = args.executable_sha256 or EXPECTED_EXE
     source_map = mcmc / 'maximum_a_posteriori_model_changes.xml'
     tree_files = [args.trees_dir.resolve() / f'Tree_UNIT_001_SF10000_d{i}.hdf5' for i in range(1,10*args.batches+1)]
     for path in [exe, source_map, view / 'assembly.json',
                  view / 'evaluations/sobol_1024_20p_simpleSizes_moreHalos-eval-0000/input.xml', *tree_files]:
         if not path.is_file():
             raise FileNotFoundError(path)
-    if _sha(exe) != EXPECTED_EXE:
-        raise ValueError('Executable checksum differs from tested PR1785 build')
+    if _sha(exe) != expected_sha:
+        raise ValueError('Executable checksum differs from requested build')
     output.mkdir(exist_ok=False)
     frozen_map = output / source_map.name
     shutil.copy2(source_map, frozen_map)
@@ -63,11 +73,11 @@ def main():
     shutil.copy2(REPO / 'configs/pipelines/standard_observables_plus_halpha.yaml', config)
     proof = {
         'source_mcmc': str(mcmc), 'map_sha256': _sha(frozen_map),
-        'executable': str(exe), 'executable_sha256': EXPECTED_EXE,
+        'executable': str(exe), 'executable_sha256': expected_sha,
         'conversion_sha256': _sha(converter), 'pipeline_sha256': _sha(config),
         'selection': f'UNIT d1-d{10*args.batches}, ten files per run; weight scaleFactor=1000 per run',
         'peak_growth_only': args.peak_growth_only,
-        'accretion_policy': 'negative=false; newGrowthOnly=true; massProgenitorMaximum operator added; allowNegativeCGMMass unchanged' if args.peak_growth_only else 'original settings',
+        'accretion_policy': 'negative=false; newGrowthOnly=true; massProgenitorMaximum operator added; allowNegativeCGMMass unchanged' if args.peak_growth_only else ('negative=true; newGrowthOnly=false; allowNegativeCGMMass unchanged' if args.original_accretion else 'original settings'),
         'combination': 'Paper figure averages the ten batch predictions; do not sum their normalized densities.',
         'tree_files': [{'path': str(p), 'size_bytes': p.stat().st_size,
                         'mtime_ns': p.stat().st_mtime_ns} for p in tree_files],
@@ -85,7 +95,7 @@ def main():
         run = output / f'unit_{start:03d}_{start+9:03d}'
         run.mkdir()
         files_xml = run / 'UNIT_10files.xml'
-        write_files(files_xml, tree_files[index*10:(index+1)*10], peak_growth_only=args.peak_growth_only)
+        write_files(files_xml, tree_files[index*10:(index+1)*10], peak_growth_only=args.peak_growth_only, original_accretion=args.original_accretion)
         command = [sys.executable, str(REPO / 'scripts/submit_campaign_pipeline_slurm.py'),
                    '--config', str(config), '--stage', 'run_combined_best_fit_galacticus',
                    '--no-include-dependencies', '--profile', 'paper_unit_map',
