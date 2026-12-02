@@ -113,11 +113,17 @@ def extract(source, dest):
                 if any(x in key.lower() for x in ('starformationhistory', 'spectrum', 'sed:')):
                     selected = False
                 if selected:
-                    kwargs = dict(compression='gzip', compression_opts=4, shuffle=True) if value.size else {}
-                    d = dest_nd.create_dataset(key, shape=value.shape, dtype=value.dtype, **kwargs)
-                    for begin in range(0, n, 65536):
-                        d[begin:begin+65536] = value[begin:begin+65536]
-                    d.attrs.update(value.attrs)
+                    if value.dtype.subdtype is not None or h5py.check_dtype(vlen=value.dtype) is not None:
+                        # HDF5 array datatypes have dimensions within each element:
+                        # shape (N,) may read as (N, 1). Native HDF5 copy preserves
+                        # that representation without h5py assignment broadcasting.
+                        nd.copy(key, dest_nd)
+                    else:
+                        kwargs = dict(compression='gzip', compression_opts=4, shuffle=True) if value.size else {}
+                        d = dest_nd.create_dataset(key, shape=value.shape, dtype=value.dtype, **kwargs)
+                        for begin in range(0, n, 65536):
+                            d[begin:begin+65536] = value[begin:begin+65536]
+                        d.attrs.update(value.attrs)
                     kept.append(key)
                 else:
                     omitted.append(key)
