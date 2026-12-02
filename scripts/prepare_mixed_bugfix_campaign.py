@@ -258,7 +258,9 @@ def build(view):
             (dst/file).symlink_to(target)
         (dst/'galacticus_input_values.json').symlink_to(record['input_values'])
         shutil.copy2(record['completion_record'],dst/'source_completion.json')
-        if record['kind']=='original':
+        if record.get('dust_source'):
+            (dst/'emission_line_dust').symlink_to(record['dust_source'], target_is_directory=True)
+        elif record['kind']=='original':
             (dst/'emission_line_dust').symlink_to(src/'emission_line_dust',target_is_directory=True)
         else:
             cmd=[sys.executable,str(script),str(dst/'galacticus.hdf5'),
